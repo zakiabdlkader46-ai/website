@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAVORA — Avant-Garde Haute Cuisine</title>
+
+  <!-- Google Fonts: Editorial Serif (Playfair Display & Cormorant Garamond) + Clean Sans (Inter & Montserrat) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600&family=Montserrat:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0A0A0A',
+            charcoal: '#121212',
+            gold: {
+              DEFAULT: '#D4AF37',
+              light: '#F3E5AB',
+              dark: '#997A15',
+            },
+            cream: {
+              DEFAULT: '#F5F0E6',
+              muted: '#C8C1B4',
+            },
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', '"Cormorant Garamond"', 'Georgia', 'serif'],
+            garamond: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['Inter', 'Montserrat', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- GSAP 3 + ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Lottie Web -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+
+  <style>
+    /* Custom luxury refinements & scrollbars */
+    body {
+      background-color: #0A0A0A;
+      color: #F5F0E6;
+      overflow-x: hidden;
+      selection-background-color: #D4AF37;
+    }
+    ::selection {
+      background: #D4AF37;
+      color: #0A0A0A;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0A0A0A;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #4A3D14;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #D4AF37;
+    }
+
+    /* Slow cinematic zoom for hero image */
+    @keyframes slowKenBurns {
+      0% { transform: scale(1.02); }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1.02); }
+    }
+    .animate-ken-burns {
+      animation: slowKenBurns 26s ease-in-out infinite;
+    }
+
+    /* Metallic gold text gradient */
+    .text-gold-gradient {
+      background: linear-gradient(135deg, #F3E5AB 0%, #D4AF37 50%, #997A15 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Card 3D tilt & sheen overlay */
+    .dish-card {
+      transform-style: preserve-3d;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.4s ease, box-shadow 0.4s ease;
+    }
+    .dish-card:hover {
+      border-color: rgba(212, 175, 55, 0.65);
+      box-shadow: 0 20px 50px -15px rgba(212, 175, 55, 0.18);
+    }
+    .card-sheen {
+      background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(212, 175, 55, 0.16), transparent 60%);
+    }
+
+    /* Animated button fill */
+    .btn-luxury {
+      position: relative;
+      overflow: hidden;
+      transition: color 0.4s ease, border-color 0.4s ease, transform 0.25s ease;
+    }
+    .btn-luxury::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #D4AF37, #F3E5AB);
+      transform: translateY(101%);
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+    }
+    .btn-luxury:hover::before {
+      transform: translateY(0%);
+    }
+    .btn-luxury:hover {
+      color: #0A0A0A;
+      border-color: #D4AF37;
+    }
+    .btn-luxury > span {
+      position: relative;
+      z-index: 1;
+    }
+
+    #three-canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #three-canvas-container canvas:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased bg-obsidian text-cream">
+
+  <!-- ==================== FIXED GLASSMORPHIC NAVIGATION ==================== -->
+  <header id="navbar" class="fixed top-0 inset-x-0 z-50 transition-all duration-500 border-b border-gold/10 bg-obsidian/70 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 h-20 flex items-center justify-between">
+      <!-- Brand Wordmark -->
+      <a href="#hero" class="flex items-center gap-3 group">
+        <span class="w-8 h-8 rounded-full border border-gold/60 flex items-center justify-center text-gold font-serif text-sm group-hover:bg-gold group-hover:text-obsidian transition-colors">S</span>
+        <div class="flex flex-col">
+          <span class="font-serif tracking-[0.28em] text-lg sm:text-xl text-cream font-semibold">SAVORA</span>
+          <span class="text-[9px] tracking-[0.35em] text-gold uppercase">Gastronomie</span>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-8 text-xs tracking-[0.2em] uppercase text-cream/80">
+        <a href="#philosophy" class="hover:text-gold transition-colors py-2">Philosophy</a>
+        <a href="#tasting-menu" class="hover:text-gold transition-colors py-2">Tasting Menu</a>
+        <a href="#atelier-3d" class="hover:text-gold transition-colors py-2">3D Atelier</a>
+        <a href="#cuisine-gallery" class="hover:text-gold transition-colors py-2">Global Gallery</a>
+      </nav>
+
+      <!-- Desktop CTA + Mobile Hamburger -->
+      <div class="flex items-center gap-3">
+        <button onclick="openReservationModal()" class="btn-luxury hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-gold/60 text-gold text-xs tracking-[0.2em] uppercase font-medium">
+          <span>Chef's Table</span>
+        </button>
+
+        <button id="mobile-menu-btn" aria-label="Toggle Menu" class="md:hidden p-3 rounded-xl border border-gold/30 text-gold hover:bg-gold/10 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path id="hamburger-icon" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu" class="hidden md:hidden bg-obsidian/95 backdrop-blur-xl border-b border-gold/20 px-6 py-6 space-y-4">
+      <a href="#philosophy" class="block py-2 text-sm tracking-[0.22em] uppercase text-cream/90 hover:text-gold mobile-link">Philosophy</a>
+      <a href="#tasting-menu" class="block py-2 text-sm tracking-[0.22em] uppercase text-cream/90 hover:text-gold mobile-link">Tasting Menu</a>
+      <a href="#atelier-3d" class="block py-2 text-sm tracking-[0.22em] uppercase text-cream/90 hover:text-gold mobile-link">3D Atelier</a>
+      <a href="#cuisine-gallery" class="block py-2 text-sm tracking-[0.22em] uppercase text-cream/90 hover:text-gold mobile-link">Global Gallery</a>
+      <button onclick="openReservationModal()" class="w-full py-3 rounded-full bg-gold text-obsidian font-medium text-xs tracking-[0.22em] uppercase">
+        Preview Chef's Table
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 1. CINEMATIC ANIMATED HERO ==================== -->
+  <section id="hero" class="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
+    <!-- Background Fine-Dining Photography with Slow Ken Burns & Dark Gradient Overlays -->
+    <div class="absolute inset-0 z-0">
+      <img
+        src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=2000&q=85"
+        onerror="this.onerror=null;this.src='https://placehold.co/1920x1080/0A0A0A/D4AF37?text=SAVORA+HAUTE+CUISINE';"
+        alt="SAVORA Michelin-inspired plated gastronomy"
+        class="w-full h-full object-cover object-center animate-ken-burns opacity-55"
+      />
+      <div class="absolute inset-0 bg-gradient-to-b from-obsidian/85 via-obsidian/55 to-obsidian"></div>
+      <div class="absolute inset-0 bg-radial from-transparent via-obsidian/30 to-obsidian/90"></div>
+    </div>
+
+    <!-- Decorative Gold Filigree Hairline Frame -->
+    <div class="pointer-events-none absolute inset-6 sm:inset-10 border border-gold/20 rounded-3xl z-10 hidden sm:block"></div>
+
+    <!-- Hero Content -->
+    <div class="relative z-20 max-w-5xl mx-auto px-6 text-center flex flex-col items-center">
+      <!-- Programmatic Lottie Gold Crest Emblem -->
+      <div class="hero-stagger mb-4 flex flex-col items-center">
+        <div id="lottie-crest" class="w-20 h-20 sm:w-24 sm:h-24"></div>
+        <span class="text-[10px] sm:text-xs tracking-[0.42em] uppercase text-gold font-medium mt-1">
+          Paris • Tokyo • Kyoto • Monaco
+        </span>
+      </div>
+
+      <h1 class="hero-stagger font-serif text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-normal tracking-tight leading-[1.08] text-cream mb-6">
+        Alchemy of <span class="italic text-gold-gradient">Shadow</span> &amp; <span class="italic text-gold-gradient">Gold</span>
+      </h1>
+
+      <p class="hero-stagger font-garamond text-lg sm:text-2xl text-cream/80 max-w-2xl leading-relaxed mb-10">
+        An nocturnal twelve-course sensory dialogue where French culinary precision meets Japanese seasonal minimalism.
+      </p>
+
+      <!-- Magnetic / Animated CTA Buttons -->
+      <div class="hero-stagger flex flex-col sm:flex-row items-center gap-4 sm:gap-6 w-full sm:w-auto">
+        <a href="#tasting-menu" class="magnetic-btn btn-luxury w-full sm:w-auto px-8 py-4 rounded-full bg-gold text-obsidian border border-gold font-medium text-xs tracking-[0.24em] uppercase shadow-lg shadow-gold/15">
+          <span>Explore Tasting Menu</span>
+        </a>
+        <a href="#atelier-3d" class="magnetic-btn btn-luxury w-full sm:w-auto px-8 py-4 rounded-full bg-obsidian/60 backdrop-blur-md text-cream border border-gold/50 font-medium text-xs tracking-[0.24em] uppercase">
+          <span>Experience 3D Atelier</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Scroll Indicator -->
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 opacity-75">
+      <span class="text-[9px] tracking-[0.35em] uppercase text-gold">Scroll</span>
+      <div class="w-px h-10 bg-gradient-to-b from-gold to-transparent"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. CHEF'S PHILOSOPHY & LOTTIE SEAL ==================== -->
+  <section id="philosophy" class="relative py-24 sm:py-32 px-6 max-w-7xl mx-auto">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+      <!-- Parallax Layered Culinary Imagery -->
+      <div class="lg:col-span-6 relative">
+        <div class="relative rounded-3xl overflow-hidden border border-gold/25 shadow-2xl aspect-[4/5] bg-charcoal">
+          <img
+            src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1200&q=85"
+            onerror="this.onerror=null;this.src='https://placehold.co/800x1000/121212/D4AF37?text=ATELIER+CULINARY+ART';"
+            alt="Executive chef plating with tweezers"
+            class="parallax-img w-full h-[115%] object-cover -mt-[7%]"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-obsidian/80 via-transparent to-transparent"></div>
+          <div class="absolute bottom-6 left-6 right-6 flex items-center justify-between border-t border-gold/30 pt-4">
+            <div>
+              <p class="font-serif italic text-lg text-cream">Chef Laurent Vance</p>
+              <p class="text-[11px] tracking-[0.22em] uppercase text-gold">Culinary Director</p>
+            </div>
+            <span class="text-xs tracking-[0.2em] uppercase text-cream/70">Est. MMXXVI</span>
+          </div>
+        </div>
+
+        <!-- Floating Accent Card -->
+        <div class="gsap-reveal hidden sm:flex items-center gap-4 absolute -bottom-6 -right-6 bg-charcoal/95 backdrop-blur-md border border-gold/40 rounded-2xl p-5 shadow-2xl max-w-xs">
+          <div id="lottie-spark" class="w-14 h-14 shrink-0"></div>
+          <div>
+            <p class="font-serif text-gold text-base">Lottie Kinetic Seal</p>
+            <p class="text-xs text-cream/75 leading-relaxed">Vector emblem rendered in real-time via Lottie-Web.</p>
+            <div class="flex gap-2 mt-2">
+              <button onclick="controlLottie('play')" class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-gold/20 text-gold hover:bg-gold hover:text-obsidian transition">Play</button>
+              <button onclick="controlLottie('pause')" class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-gold/20 text-gold hover:bg-gold hover:text-obsidian transition">Pause</button>
+              <button onclick="controlLottie('replay')" class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-gold/20 text-gold hover:bg-gold hover:text-obsidian transition">Replay</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Editorial Story -->
+      <div class="lg:col-span-6 space-y-6 gsap-reveal">
+        <div class="inline-flex items-center gap-3">
+          <span class="w-8 h-px bg-gold"></span>
+          <span class="text-xs tracking-[0.3em] uppercase text-gold">The Manifesto</span>
+        </div>
+
+        <h2 class="font-serif text-3xl sm:text-5xl leading-tight text-cream">
+          Precision Born From Fire, Time &amp; Terroir.
+        </h2>
+
+        <p class="font-garamond text-xl text-cream/85 leading-relaxed">
+          At SAVORA, every plate is composed like nocturnal architecture. Rare botanicals, aged line-caught seafood, and 24-karat edible gold leaf converge in an intimate 18-seat counter surrounding our open hearth.
+        </p>
+
+        <p class="text-sm text-cream/65 leading-relaxed">
+          We honor micro-seasons lasting mere days—sourcing Hokkaido uni, Périgord black truffles, and wild Nordic sea buckthorn at their fleeting peak of aromatic intensity.
+        </p>
+
+        <!-- Key Culinary Metrics -->
+        <div class="grid grid-cols-3 gap-4 pt-6 border-t border-gold/20">
+          <div>
+            <p class="font-serif text-2xl sm:text-3xl text-gold">12</p>
+            <p class="text-[11px] tracking-[0.18em] uppercase text-cream/60 mt-1">Seasonal Acts</p>
+          </div>
+          <div>
+            <p class="font-serif text-2xl sm:text-3xl text-gold">18</p>
+            <p class="text-[11px] tracking-[0.18em] uppercase text-cream/60 mt-1">Counter Seats</p>
+          </div>
+          <div>
+            <p class="font-serif text-2xl sm:text-3xl text-gold">420+</p>
+            <p class="text-[11px] tracking-[0.18em] uppercase text-cream/60 mt-1">Rare Vintages</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Kinetic Typography Divider -->
+  <div class="overflow-hidden border-y border-gold/15 py-5 bg-charcoal/50 select-none">
+    <div id="marquee-track" class="flex whitespace-nowrap gap-10 font-serif italic text-2xl sm:text-4xl text-gold/40">
+      <span>Hokkaido Uni • Périgord Truffle • A5 Miyazaki Wagyu • Brittany Blue Lobster • Ossetra Caviar • Smoked Yuzu •</span>
+      <span>Hokkaido Uni • Périgord Truffle • A5 Miyazaki Wagyu • Brittany Blue Lobster • Ossetra Caviar • Smoked Yuzu •</span>
+    </div>
+  </div>
+
+  <!-- ==================== 3. SIGNATURE TASTING MENU CARDS ==================== -->
+  <section id="tasting-menu" class="py-24 sm:py-32 px-6 max-w-7xl mx-auto">
+    <div class="text-center max-w-2xl mx-auto mb-16 gsap-reveal">
+      <span class="text-xs tracking-[0.32em] uppercase text-gold">Autumn / Winter Degustation</span>
+      <h2 class="font-serif text-3xl sm:text-5xl text-cream mt-3 mb-4">Signature Courses</h2>
+      <p class="font-garamond text-lg sm:text-xl text-cream/75">
+        Hover each plate to inspect light reflections or select a course for sommelier pairing notes.
+      </p>
+    </div>
+
+    <div id="signature-grid" class="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <!-- Populated via JS for clean interactivity -->
+    </div>
+  </section>
+
+  <!-- ==================== 4. INTERACTIVE THREE.JS 3D ATELIER ==================== -->
+  <section id="atelier-3d" class="relative py-24 sm:py-32 border-y border-gold/20 bg-gradient-to-b from-obsidian via-charcoal to-obsidian overflow-hidden">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <!-- Controls & Narrative -->
+        <div class="lg:col-span-5 space-y-6 gsap-reveal">
+          <div class="inline-flex items-center gap-3">
+            <span class="w-8 h-px bg-gold"></span>
+            <span class="text-xs tracking-[0.3em] uppercase text-gold">Interactive Three.js Sculpture</span>
+          </div>
+
+          <h2 class="font-serif text-3xl sm:text-5xl text-cream leading-tight">
+            The Golden Cloche &amp; Culinary Orb
+          </h2>
+
+          <p class="font-garamond text-xl text-cream/80 leading-relaxed">
+            Drag to orbit our ceremonial 24K metallic cloche and suspended gastronomic sphere, surrounded by drifting gold-leaf embers.
+          </p>
+
+          <!-- Interactive Lighting & Reveal Controls -->
+          <div class="space-y-3 pt-2">
+            <p class="text-[11px] tracking-[0.22em] uppercase text-gold">Atelier Controls</p>
+            <div class="flex flex-wrap gap-3">
+              <button id="toggle-cloche-btn" class="px-5 py-3 rounded-full bg-gold text-obsidian text-xs font-semibold tracking-[0.18em] uppercase hover:bg-gold-light transition">
+                Lift Golden Cloche
+              </button>
+              <button onclick="setThreeMood('candlelight')" class="mood-btn px-4 py-3 rounded-full border border-gold/40 text-cream text-xs tracking-[0.16em] uppercase hover:border-gold transition">
+                Candlelight
+              </button>
+              <button onclick="setThreeMood('eclipse')" class="mood-btn px-4 py-3 rounded-full border border-gold/40 text-cream text-xs tracking-[0.16em] uppercase hover:border-gold transition">
+                Nocturne
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-obsidian/70 border border-gold/20 text-xs text-cream/70 flex items-center justify-between">
+            <span>Touch &amp; Mouse Drag Enabled • WebGL Real-Time</span>
+            <span id="three-status" class="text-gold font-medium">Cloche Closed</span>
+          </div>
+        </div>
+
+        <!-- Three.js Responsive WebGL Canvas Container -->
+        <div class="lg:col-span-7">
+          <div class="relative w-full h-[380px] sm:h-[480px] rounded-3xl border border-gold/30 bg-obsidian/90 shadow-2xl overflow-hidden">
+            <div id="three-canvas-container" class="w-full h-full"></div>
+            <div class="pointer-events-none absolute top-4 left-5 text-[10px] tracking-[0.25em] uppercase text-gold/80">
+              SAVORA 3D • Drag to Rotate
+            </div>
+            <div class="pointer-events-none absolute bottom-4 right-5 text-[10px] tracking-[0.22em] uppercase text-cream/50">
+              Three.js r128 WebGL
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 5. INTERACTIVE INTERNATIONAL CUISINE GALLERY ==================== -->
+  <section id="cuisine-gallery" class="py-24 sm:py-32 px-6 max-w-7xl mx-auto">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 gsap-reveal">
+      <div>
+        <span class="text-xs tracking-[0.32em] uppercase text-gold">Global Culinary Dialogue</span>
+        <h2 class="font-serif text-3xl sm:text-5xl text-cream mt-2">International Gallery</h2>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div id="gallery-filters" class="flex flex-wrap gap-2">
+        <button data-filter="all" class="filter-btn active px-4 py-2.5 rounded-full text-xs tracking-[0.16em] uppercase bg-gold text-obsidian font-medium transition">All</button>
+        <button data-filter="French Haute" class="filter-btn px-4 py-2.5 rounded-full text-xs tracking-[0.16em] uppercase border border-gold/30 text-cream/80 hover:border-gold transition">French Haute</button>
+        <button data-filter="Japanese Kaiseki" class="filter-btn px-4 py-2.5 rounded-full text-xs tracking-[0.16em] uppercase border border-gold/30 text-cream/80 hover:border-gold transition">Japanese Kaiseki</button>
+        <button data-filter="Mediterranean" class="filter-btn px-4 py-2.5 rounded-full text-xs tracking-[0.16em] uppercase border border-gold/30 text-cream/80 hover:border-gold transition">Mediterranean</button>
+        <button data-filter="Nordic Avant-Garde" class="filter-btn px-4 py-2.5 rounded-full text-xs tracking-[0.16em] uppercase border border-gold/30 text-cream/80 hover:border-gold transition">Nordic Avant-Garde</button>
+      </div>
+    </div>
+
+    <!-- Filterable Grid with Motion / WAAPI Transitions -->
+    <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- Populated dynamically -->
+    </div>
+  </section>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-gold/20 bg-charcoal/60 py-16 px-6">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
+      <div class="text-center md:text-left">
+        <p class="font-serif tracking-[0.28em] text-2xl text-cream">SAVORA</p>
+        <p class="text-xs tracking-[0.2em] uppercase text-gold mt-1">Experimental Haute Cuisine Showcase</p>
+      </div>
+      <div class="text-xs text-cream/60 text-center">
+        14 Place Vendôme, Paris • Open Wednesday – Sunday, 19:00 – 23:30
+      </div>
+      <button onclick="openReservationModal()" class="btn-luxury px-6 py-3 rounded-full border border-gold/60 text-gold text-xs tracking-[0.2em] uppercase">
+        <span>Inquire Seatings</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ==================== COURSE / LIGHTBOX DETAIL MODAL ==================== -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-obsidian/90 backdrop-blur-lg">
+    <div class="relative w-full max-w-2xl rounded-3xl bg-charcoal border border-gold/40 overflow-hidden shadow-2xl">
+      <button onclick="closeDetailModal()" aria-label="Close modal" class="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-obsidian/80 border border-gold/40 text-gold flex items-center justify-center hover:bg-gold hover:text-obsidian transition">
+        ✕
+      </button>
+      <div class="aspect-[16/9] w-full bg-obsidian overflow-hidden">
+        <img id="modal-img" src="" alt="" class="w-full h-full object-cover" />
+      </div>
+      <div class="p-6 sm:p-8 space-y-4">
+        <div class="flex items-center justify-between">
+          <span id="modal-tag" class="text-xs tracking-[0.25em] uppercase text-gold"></span>
+          <span id="modal-origin" class="text-xs text-cream/60"></span>
+        </div>
+        <h3 id="modal-title" class="font-serif text-2xl sm:text-3xl text-cream"></h3>
+        <p id="modal-desc" class="font-garamond text-lg text-cream/85 leading-relaxed"></p>
+        <div class="pt-4 border-t border-gold/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <span class="text-gold uppercase tracking-widest">Sommelier Pairing:</span>
+          <span id="modal-pairing" class="text-cream/80 italic"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LIGHTWEIGHT CHEF'S TABLE PREVIEW MODAL ==================== -->
+  <div id="reservation-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-obsidian/90 backdrop-blur-lg">
+    <div class="relative w-full max-w-md rounded-3xl bg-charcoal border border-gold/40 p-6 sm:p-8 shadow-2xl space-y-5">
+      <button onclick="closeReservationModal()" aria-label="Close modal" class="absolute top-4 right-4 w-9 h-9 rounded-full border border-gold/30 text-gold flex items-center justify-center hover:bg-gold hover:text-obsidian transition">
+        ✕
+      </button>
+      <div>
+        <span class="text-[10px] tracking-[0.3em] uppercase text-gold">Demo Preview</span>
+        <h3 class="font-serif text-2xl text-cream mt-1">Chef's Counter Inquiry</h3>
+        <p class="text-xs text-cream/70 mt-1">Simulated interactive concierge preview (no backend database connected).</p>
+      </div>
+      <form id="demo-inquiry-form" class="space-y-4">
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-gold mb-1">Guest Name</label>
+          <input type="text" required placeholder="Camille Laurent" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-gold/30 text-cream text-sm focus:outline-none focus:border-gold" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-gold mb-1">Guests</label>
+            <select class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-gold/30 text-cream text-sm focus:outline-none focus:border-gold">
+              <option>2 Guests</option>
+              <option>4 Guests</option>
+              <option>Private Salon (6)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-gold mb-1">Experience</label>
+            <select class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-gold/30 text-cream text-sm focus:outline-none focus:border-gold">
+              <option>12-Course Nocturne</option>
+              <option>Sommelier Reserve</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-full bg-gold text-obsidian font-semibold text-xs tracking-[0.2em] uppercase hover:bg-gold-light transition">
+          Simulate Invitation Request
+        </button>
+      </form>
+      <div id="inquiry-confirmation" class="hidden p-4 rounded-2xl bg-gold/15 border border-gold/40 text-center space-y-1">
+        <p class="font-serif text-gold text-lg">Invitation Token Generated</p>
+        <p class="text-xs text-cream/85">Reference #SVR-2026-GOLD — Demo interaction verified.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 7. LIVE DIAGNOSTICS & TOOL AUDIT INSPECTOR ==================== -->
+  <div class="fixed bottom-4 right-4 z-40">
+    <button id="audit-toggle-btn" class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-charcoal/95 backdrop-blur-md border border-gold/50 text-gold text-xs tracking-wider shadow-xl hover:bg-gold hover:text-obsidian transition">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span>Tech &amp; Audit Inspector</span>
+    </button>
+
+    <div id="audit-panel" class="hidden mt-2 w-80 sm:w-96 rounded-2xl bg-obsidian/95 backdrop-blur-xl border border-gold/40 p-5 shadow-2xl text-xs space-y-3">
+      <div class="flex items-center justify-between border-b border-gold/20 pb-2">
+        <span class="font-serif text-gold text-sm">SAVORA Runtime Diagnostics</span>
+        <span id="fps-counter" class="font-mono text-emerald-400">60 FPS</span>
+      </div>
+      <div id="lib-audit-list" class="space-y-1.5 text-cream/85"></div>
+      <div class="pt-2 border-t border-gold/20 flex justify-between text-[11px] text-cream/60">
+        <span id="viewport-readout">Viewport: --</span>
+        <span>Single-File HTML</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
+  <script>
+    // ---------- CULINARY DATA ----------
+    const signatureCourses = [
+      {
+        title: "Nocturne Hokkaido Uni",
+        tag: "Act I • Ocean",
+        origin: "Rishiri Island, Japan",
+        desc: "Chilled sea urchin custard layered with smoked dashi gelée, Imperial Ossetra caviar, and 24-karat gold leaf.",
+        pairing: "2014 Krug Clos du Mesnil Blanc de Blancs",
+        image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1000&q=85"
+      },
+      {
+        title: "Périgord Truffle Mille-Feuille",
+        tag: "Act V • Earth",
+        origin: "Sarlat-la-Canéda, France",
+        desc: "Crisp caramelized buckwheat leaves embracing aged Comté emulsion and shaved winter black Melanosporum truffle.",
+        pairing: "2015 Domaine de la Romanée-Conti Échézeaux",
+        image: "https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&w=1000&q=85"
+      },
+      {
+        title: "Ember-Seared Miyazaki A5",
+        tag: "Act IX • Hearth",
+        origin: "Miyazaki Prefecture, Japan",
+        desc: "Binchotan-kissed striploin glazed in fermented black garlic jus, charred leek ash, and smoked bone marrow.",
+        pairing: "2010 Château Margaux Premier Grand Cru Classé",
+        image: "https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=1000&q=85"
+      }
+    ];
+
+    const galleryItems = [
+      {
+        title: "Brittany Blue Lobster",
+        category: "French Haute",
+        origin: "Roscoff, France",
+        desc: "Poached in salted Normandy butter with saffron bisque reduction and sea fennel.",
+        pairing: "2018 Coche-Dury Meursault",
+        image: "https://images.unsplash.com/photo-1551218808-94e220e084d2?auto=format&fit=crop&w=900&q=85"
+      },
+      {
+        title: "Kyoto Hinoki Sashimi",
+        category: "Japanese Kaiseki",
+        origin: "Kyoto, Japan",
+        desc: "Dry-aged wild kanpachi cured in cypress aroma with yuzu kosho snow and aged soy pearls.",
+        pairing: "Juyondai Besshu Junmai Daiginjo",
+        image: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=900&q=85"
+      },
+      {
+        title: "Aegean Red Mullet",
+        category: "Mediterranean",
+        origin: "Amalfi & Cyclades",
+        desc: "Crisp-scaled red mullet over roasted fennel pollen, confit Meyer lemon, and olive oil caviar.",
+        pairing: "2019 Emidio Pepe Trebbiano d'Abruzzo",
+        image: "https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=900&q=85"
+      },
+      {
+        title: "Nordic Lichen & Venison",
+        category: "Nordic Avant-Garde",
+        origin: "Jämtland, Sweden",
+        desc: "Juniper-smoked wild venison loin with fermented lingonberries, pine oil, and crispy reindeer moss.",
+        pairing: "2016 Egon Müller Scharzhofberger Kabinett",
+        image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85"
+      },
+      {
+        title: "Gold-Leaf Valrhona Sphere",
+        category: "French Haute",
+        origin: "Tain-l'Hermitage, France",
+        desc: "70% Guanaja dark chocolate shell melted tableside with warm espresso-cognac velouté.",
+        pairing: "1998 Château d'Yquem Sauternes",
+        image: "https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=900&q=85"
+      },
+      {
+        title: "Sea Buckthorn & Skyr Cloud",
+        category: "Nordic Avant-Garde",
+        origin: "Reykjavik, Iceland",
+        desc: "Aerated Icelandic skyr meringue, wild sea buckthorn curd, and caramelized birch syrup.",
+        pairing: "2017 Kracher Trockenbeerenauslese",
+        image: "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=85"
+      }
+    ];
+
+    // ---------- RENDER SIGNATURE TASTING CARDS ----------
+    function renderSignatureCards() {
+      const grid = document.getElementById('signature-grid');
+      grid.innerHTML = signatureCourses.map((course, idx) => `
+        <article
+          onclick="openDetailModal('signature', ${idx})"
+          class="dish-card group relative rounded-3xl overflow-hidden bg-charcoal border border-gold/25 cursor-pointer flex flex-col justify-between"
+        >
+          <div class="card-sheen pointer-events-none absolute inset-0 z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+          <div class="relative aspect-[4/3] overflow-hidden bg-obsidian">
+            <img
+              src="${course.image}"
+              onerror="this.onerror=null;this.src='https://placehold.co/800x600/121212/D4AF37?text=${encodeURIComponent(course.title)}';"
+              alt="${course.title}"
+              class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-charcoal via-transparent to-obsidian/30"></div>
+            <span class="absolute top-4 left-4 px-3 py-1 rounded-full bg-obsidian/80 backdrop-blur-md border border-gold/40 text-[10px] tracking-[0.2em] uppercase text-gold">
+              ${course.tag}
+            </span>
+          </div>
+          <div class="p-6 sm:p-7 space-y-3 relative z-10">
+            <p class="text-[11px] tracking-[0.2em] uppercase text-cream/55">${course.origin}</p>
+            <h3 class="font-serif text-2xl text-cream group-hover:text-gold transition-colors">${course.title}</h3>
+            <p class="font-garamond text-base text-cream/75 leading-relaxed">${course.desc}</p>
+            <div class="pt-3 flex items-center justify-between text-xs text-gold border-t border-gold/15">
+              <span>Inspect Pairing</span>
+              <span class="group-hover:translate-x-1 transition-transform">→</span>
+            </div>
+          </div>
+        </article>
+      `).join('');
+
+      // 3D Tilt & Mouse Sheen Effect
+      document.querySelectorAll('.dish-card').forEach(card => {
+        card.addEventListener('mousemove', (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const rotateY = ((x / rect.width) - 0.5) * 10;
+          const rotateX = ((y / rect.height) - 0.5) * -10;
+          card.style.setProperty('--mouse-x', `${(x / rect.width) * 100}%`);
+          card.style.setProperty('--mouse-y', `${(y / rect.height) * 100}%`);
+          card.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px)`;
+        });
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0px)';
+        });
+      });
+    }
+
+    // ---------- RENDER & FILTER INTERNATIONAL GALLERY (Motion / WAAPI Transitions) ----------
+    function renderGallery(filter = 'all') {
+      const grid = document.getElementById('gallery-grid');
+      const filtered = filter === 'all'
+        ? galleryItems
+        : galleryItems.filter(item => item.category === filter);
+
+      grid.innerHTML = filtered.map((item) => {
+        const realIdx = galleryItems.indexOf(item);
+        return `
+          <div
+            onclick="openDetailModal('gallery', ${realIdx})"
+            class="gallery-card group relative rounded-2xl overflow-hidden bg-charcoal border border-gold/20 hover:border-gold/60 cursor-pointer transition-colors"
+          >
+            <div class="aspect-[4/3] overflow-hidden bg-obsidian relative">
+              <img
+                src="${item.image}"
+                onerror="this.onerror=null;this.src='https://placehold.co/800x600/121212/D4AF37?text=${encodeURIComponent(item.title)}';"
+                alt="${item.title}"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/20 to-transparent"></div>
+              <span class="absolute top-3 right-3 px-3 py-1 rounded-full bg-obsidian/75 backdrop-blur-md border border-gold/30 text-[10px] tracking-[0.18em] uppercase text-gold">
+                ${item.category}
+              </span>
+              <div class="absolute bottom-4 left-4 right-4">
+                <p class="text-[10px] tracking-[0.2em] uppercase text-cream/65">${item.origin}</p>
+                <h3 class="font-serif text-xl text-cream group-hover:text-gold transition-colors">${item.title}</h3>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Motion / Web Animations API staggered entrance on filter change
+      document.querySelectorAll('.gallery-card').forEach((el, idx) => {
+        if (el.animate) {
+          el.animate(
+            [
+              { opacity: 0, transform: 'translateY(18px) scale(0.97)' },
+              { opacity: 1, transform: 'translateY(0px) scale(1)' }
+            ],
+            {
+              duration: 420,
+              delay: idx * 55,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              fill: 'both'
+            }
+          );
+        }
+      });
+    }
+
+    // Filter pill click listeners
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.classList.remove('bg-gold', 'text-obsidian', 'font-medium');
+          b.classList.add('border', 'border-gold/30', 'text-cream/80');
+        });
+        btn.classList.add('bg-gold', 'text-obsidian', 'font-medium');
+        btn.classList.remove('border', 'border-gold/30', 'text-cream/80');
+        renderGallery(btn.dataset.filter);
+      });
+    });
+
+    // ---------- MODALS ----------
+    function openDetailModal(type, index) {
+      const item = type === 'signature' ? signatureCourses[index] : galleryItems[index];
+      if (!item) return;
+      document.getElementById('modal-img').src = item.image;
+      document.getElementById('modal-tag').textContent = item.tag || item.category;
+      document.getElementById('modal-origin').textContent = item.origin;
+      document.getElementById('modal-title').textContent = item.title;
+      document.getElementById('modal-desc').textContent = item.desc;
+      document.getElementById('modal-pairing').textContent = item.pairing;
+      const modal = document.getElementById('detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openReservationModal() {
+      const modal = document.getElementById('reservation-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeReservationModal() {
+      const modal = document.getElementById('reservation-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('demo-inquiry-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      document.getElementById('inquiry-confirmation').classList.remove('hidden');
+    });
+
+    // Mobile drawer toggle
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    mobileMenuBtn.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+    document.querySelectorAll('.mobile-link').forEach(link => {
+      link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+    });
+
+    // ---------- PROGRAMMATIC LOTTIE VECTOR ANIMATIONS ----------
+    let lottieCrestAnim = null;
+    let lottieSparkAnim = null;
+
+    function buildLuxuryLottieJSON(strokeHex = [0.831, 0.686, 0.216, 1]) {
+      return {
+        v: "5.7.4",
+        fr: 60,
+        ip: 0,
+        op: 180,
+        w: 200,
+        h: 200,
+        nm: "SavoraGoldCrest",
+        ddd: 0,
+        assets: [],
+        layers: [
+          {
+            ddd: 0,
+            ind: 1,
+            ty: 4,
+            nm: "OuterRing",
+            sr: 1,
+            ks: {
+              o: { a: 0, k: 100 },
+              r: { a: 1, k: [{ t: 0, s: [0] }, { t: 180, s: [360] }] },
+              p: { a: 0, k: [100, 100, 0] },
+              a: { a: 0, k: [0, 0, 0] },
+              s: { a: 0, k: [100, 100, 100] }
+            },
+            shapes: [
+              {
+                ty: "el",
+                p: { a: 0, k: [0, 0] },
+                s: { a: 0, k: [152, 152] }
+              },
+              {
+                ty: "st",
+                c: { a: 0, k: strokeHex },
+                o: { a: 0, k: 85 },
+                w: { a: 0, k: 2 },
+                d: [{ n: "d", nm: "dash", v: { a: 0, k: 10 } }, { n: "g", nm: "gap", v: { a: 0, k: 6 } }]
+              }
+            ],
+            ip: 0,
+            op: 180,
+            st: 0
+          },
+          {
+            ddd: 0,
+            ind: 2,
+            ty: 4,
+            nm: "InnerDiamond",
+            sr: 1,
+            ks: {
+              o: { a: 1, k: [{ t: 0, s: [45] }, { t: 90, s: [100] }, { t: 180, s: [45] }] },
+              r: { a: 1, k: [{ t: 0, s: [45] }, { t: 180, s: [-315] }] },
+              p: { a: 0, k: [100, 100, 0] },
+              a: { a: 0, k: [0, 0, 0] },
+              s: { a: 1, k: [{ t: 0, s: [88, 88, 100] }, { t: 90, s: [104, 104, 100] }, { t: 180, s: [88, 88, 100] }] }
+            },
+            shapes: [
+              {
+                ty: "rc",
+                p: { a: 0, k: [0, 0] },
+                s: { a: 0, k: [88, 88] },
+                r: { a: 0, k: 8 }
+              },
+              {
+                ty: "st",
+                c: { a: 0, k: strokeHex },
+                o: { a: 0, k: 100 },
+                w: { a: 0, k: 2.5 }
+              }
+            ],
+            ip: 0,
+            op: 180,
+            st: 0
+          }
+        ]
+      };
+    }
+
+    function initLottie() {
+      if (typeof lottie === 'undefined') return;
+      const crestEl = document.getElementById('lottie-crest');
+      const sparkEl = document.getElementById('lottie-spark');
+      if (crestEl) {
+        lottieCrestAnim = lottie.loadAnimation({
+          container: crestEl,
+          renderer: 'svg',
+          loop: true,
+          autoplay: true,
+          animationData: buildLuxuryLottieJSON()
+        });
+      }
+      if (sparkEl) {
+        lottieSparkAnim = lottie.loadAnimation({
+          container: sparkEl,
+          renderer: 'svg',
+          loop: true,
+          autoplay: true,
+          animationData: buildLuxuryLottieJSON()
+        });
+      }
+    }
+
+    function controlLottie(action) {
+      if (!lottieSparkAnim) return;
+      if (action === 'play') lottieSparkAnim.play();
+      if (action === 'pause') lottieSparkAnim.pause();
+      if (action === 'replay') lottieSparkAnim.goToAndPlay(0, true);
+    }
+
+    // ---------- INTERACTIVE THREE.JS 3D ATELIER ----------
+    let threeState = {
+      clocheOpen: false,
+      targetClocheY: 0.45,
+      targetOrbScale: 0.85,
+      rotY: 0.4,
+      rotX: 0.25,
+      isDragging: false,
+      prevX: 0,
+      prevY: 0,
+      warmLight: null,
+      rimLight: null
+    };
+
+    function initThreeAtelier() {
+      const container = document.getElementById('three-canvas-container');
+      if (!container || typeof THREE === 'undefined') return;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera.position.set(0, 1.8, 5.2);
+      camera.lookAt(0, 0.5, 0);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.25;
+      container.appendChild(renderer.domElement);
+
+      // Lighting
+      const ambient = new THREE.AmbientLight(0xf5f0e6, 0.35);
+      scene.add(ambient);
+
+      const warmLight = new THREE.PointLight(0xffd27d, 2.4, 20);
+      warmLight.position.set(3, 4, 3);
+      scene.add(warmLight);
+
+      const rimLight = new THREE.PointLight(0xd4af37, 1.8, 20);
+      rimLight.position.set(-3.5, 2, -2.5);
+      scene.add(rimLight);
+
+      threeState.warmLight = warmLight;
+      threeState.rimLight = rimLight;
+
+      // Sculptural Group
+      const sculpture = new THREE.Group();
+      scene.add(sculpture);
+
+      // Materials
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xd4af37,
+        metalness: 0.9,
+        roughness: 0.18
+      });
+
+      const obsidianMat = new THREE.MeshStandardMaterial({
+        color: 0x111111,
+        metalness: 0.7,
+        roughness: 0.25
+      });
+
+      const pearlOrbMat = new THREE.MeshStandardMaterial({
+        color: 0xf5f0e6,
+        emissive: 0x6b4f0b,
+        emissiveIntensity: 0.45,
+        metalness: 0.35,
+        roughness: 0.15
+      });
+
+      // Base Platter
+      const platterGeo = new THREE.CylinderGeometry(1.75, 1.55, 0.12, 64);
+      const platter = new THREE.Mesh(platterGeo, obsidianMat);
+      platter.position.y = -0.06;
+      sculpture.add(platter);
+
+      const platterRimGeo = new THREE.TorusGeometry(1.75, 0.03, 16, 64);
+      const platterRim = new THREE.Mesh(platterRimGeo, goldMat);
+      platterRim.rotation.x = Math.PI / 2;
+      sculpture.add(platterRim);
+
+      // Inner Culinary Gem / Orb
+      const orbGroup = new THREE.Group();
+      orbGroup.position.y = 0.55;
+      sculpture.add(orbGroup);
+
+      const coreOrb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.45, 2), pearlOrbMat);
+      orbGroup.add(coreOrb);
+
+      const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.018, 16, 64), goldMat);
+      haloRing.rotation.x = Math.PI / 3;
+      orbGroup.add(haloRing);
+
+      // Golden Cloche Dome + Finial
+      const clocheGroup = new THREE.Group();
+      clocheGroup.position.y = 0.45;
+      sculpture.add(clocheGroup);
+
+      const domeGeo = new THREE.SphereGeometry(1.42, 48, 32, 0, Math.PI * 2, 0, Math.PI / 2);
+      const dome = new THREE.Mesh(domeGeo, goldMat);
+      dome.position.y = -0.42;
+      clocheGroup.add(dome);
+
+      const finial = new THREE.Mesh(new THREE.SphereGeometry(0.14, 24, 24), goldMat);
+      finial.position.y = 1.06;
+      clocheGroup.add(finial);
+
+      // Floating 24K Gold Dust Particles
+      const particleCount = 120;
+      const pPositions = new Float32Array(particleCount * 3);
+      for (let i = 0; i < particleCount; i++) {
+        pPositions[i * 3] = (Math.random() - 0.5) * 6.5;
+        pPositions[i * 3 + 1] = Math.random() * 3.8 - 0.5;
+        pPositions[i * 3 + 2] = (Math.random() - 0.5) * 6.5;
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+      const pMat = new THREE.PointsMaterial({ color: 0xf3e5ab, size: 0.045, transparent: true, opacity: 0.8 });
+      const particles = new THREE.Points(pGeo, pMat);
+      scene.add(particles);
+
+      // Pointer / Touch Drag Rotation
+      const onPointerDown = (x, y) => {
+        threeState.isDragging = true;
+        threeState.prevX = x;
+        threeState.prevY = y;
+      };
+      const onPointerMove = (x, y) => {
+        if (!threeState.isDragging) return;
+        const dx = x - threeState.prevX;
+        const dy = y - threeState.prevY;
+        threeState.rotY += dx * 0.008;
+        threeState.rotX = Math.max(-0.2, Math.min(0.75, threeState.rotX + dy * 0.005));
+        threeState.prevX = x;
+        threeState.prevY = y;
+      };
+      const onPointerUp = () => { threeState.isDragging = false; };
+
+      renderer.domElement.addEventListener('mousedown', e => onPointerDown(e.clientX, e.clientY));
+      window.addEventListener('mousemove', e => onPointerMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', onPointerUp);
+
+      renderer.domElement.addEventListener('touchstart', e => {
+        if (e.touches.length) onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      renderer.domElement.addEventListener('touchmove', e => {
+        if (e.touches.length) onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      renderer.domElement.addEventListener('touchend', onPointerUp);
+
+      // Toggle Cloche Button
+      const toggleBtn = document.getElementById('toggle-cloche-btn');
+      const statusLabel = document.getElementById('three-status');
+      toggleBtn.addEventListener('click', () => {
+        threeState.clocheOpen = !threeState.clocheOpen;
+        threeState.targetClocheY = threeState.clocheOpen ? 2.15 : 0.45;
+        threeState.targetOrbScale = threeState.clocheOpen ? 1.25 : 0.85;
+        toggleBtn.textContent = threeState.clocheOpen ? 'Lower Golden Cloche' : 'Lift Golden Cloche';
+        statusLabel.textContent = threeState.clocheOpen ? 'Cloche Revealed' : 'Cloche Closed';
+      });
+
+      // Responsive Resize
+      window.addEventListener('resize', () => {
+        if (!container.clientWidth || !container.clientHeight) return;
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      // Animation Loop
+      const clock = new THREE.Clock();
+      function animateThree() {
+        requestAnimationFrame(animateThree);
+        const elapsed = clock.getElapsedTime();
+
+        if (!threeState.isDragging) {
+          threeState.rotY += 0.004;
+        }
+        sculpture.rotation.y += (threeState.rotY - sculpture.rotation.y) * 0.1;
+        sculpture.rotation.x += (threeState.rotX - sculpture.rotation.x) * 0.1;
+
+        clocheGroup.position.y += (threeState.targetClocheY - clocheGroup.position.y) * 0.08;
+        const currentScale = orbGroup.scale.x;
+        const nextScale = currentScale + (threeState.targetOrbScale - currentScale) * 0.08;
+        orbGroup.scale.setScalar(nextScale);
+        orbGroup.rotation.y = elapsed * 0.8;
+        haloRing.rotation.z = elapsed * 1.1;
+
+        particles.rotation.y = elapsed * 0.06;
+        particles.position.y = Math.sin(elapsed * 0.7) * 0.08;
+
+        renderer.render(scene, camera);
+      }
+      animateThree();
+    }
+
+    function setThreeMood(mood) {
+      if (!threeState.warmLight || !threeState.rimLight) return;
+      if (mood === 'candlelight') {
+        threeState.warmLight.color.setHex(0xffb84d);
+        threeState.warmLight.intensity = 2.8;
+        threeState.rimLight.color.setHex(0xd4af37);
+      } else {
+        threeState.warmLight.color.setHex(0xd4af37);
+        threeState.warmLight.intensity = 1.7;
+        threeState.rimLight.color.setHex(0xf5f0e6);
+      }
+    }
+
+    // ---------- GSAP + SCROLLTRIGGER ANIMATIONS ----------
+    function initGSAP() {
+      if (typeof gsap === 'undefined') return;
+      if (typeof ScrollTrigger !== 'undefined') {
+        gsap.registerPlugin(ScrollTrigger);
+      }
+
+      // Staggered Hero Entrance
+      gsap.from('.hero-stagger', {
+        y: 36,
+        opacity: 0,
+        duration: 1.1,
+        stagger: 0.16,
+        ease: 'power3.out',
+        clearProps: 'transform'
+      });
+
+      // Kinetic Marquee Divider
+      gsap.to('#marquee-track', {
+        xPercent: -50,
+        repeat: -1,
+        duration: 28,
+        ease: 'none'
+      });
+
+      // Scroll-triggered Section Reveals
+      if (typeof ScrollTrigger !== 'undefined') {
+        gsap.utils.toArray('.gsap-reveal').forEach((el) => {
+          gsap.from(el, {
+            y: 40,
+            opacity: 0,
+            duration: 0.95,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 85%',
+              once: true
+            }
+          });
+        });
+
+        // Parallax Image Depth
+        gsap.to('.parallax-img', {
+          yPercent: 10,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '#philosophy',
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: true
+          }
+        });
+      }
+    }
+
+    // ---------- BUILT-IN DIAGNOSTICS & TOOL AUDIT INSPECTOR ----------
+    function initDiagnostics() {
+      const toggleBtn = document.getElementById('audit-toggle-btn');
+      const panel = document.getElementById('audit-panel');
+      const list = document.getElementById('lib-audit-list');
+      const viewportReadout = document.getElementById('viewport-readout');
+      const fpsCounter = document.getElementById('fps-counter');
+
+      toggleBtn.addEventListener('click', () => {
+        panel.classList.toggle('hidden');
+        updateAuditStatus();
+      });
+
+      function updateAuditStatus() {
+        const checks = [
+          { name: 'GSAP Core (v3.12.5)', ok: typeof gsap !== 'undefined' },
+          { name: 'ScrollTrigger Plugin', ok: typeof ScrollTrigger !== 'undefined' },
+          { name: 'Three.js WebGL (r128)', ok: typeof THREE !== 'undefined' },
+          { name: 'Lottie-Web Vector Engine', ok: typeof lottie !== 'undefined' },
+          { name: 'Motion / WAAPI Transitions', ok: typeof Element.prototype.animate === 'function' }
+        ];
+        list.innerHTML = checks.map(c => `
+          <div class="flex items-center justify-between">
+            <span>${c.name}</span>
+            <span class="${c.ok ? 'text-emerald-400' : 'text-rose-400'} font-mono">${c.ok ? 'ACTIVE' : 'MISSING'}</span>
+          </div>
+        `).join('');
+        viewportReadout.textContent = `Viewport: ${window.innerWidth}×${window.innerHeight}px`;
+      }
+
+      // Live FPS meter
+      let frames = 0;
+      let lastTime = performance.now();
+      function measureFPS(now) {
+        frames++;
+        if (now - lastTime >= 1000) {
+          fpsCounter.textContent = `${frames} FPS`;
+          frames = 0;
+          lastTime = now;
+        }
+        requestAnimationFrame(measureFPS);
+      }
+      requestAnimationFrame(measureFPS);
+      window.addEventListener('resize', updateAuditStatus);
+      updateAuditStatus();
+    }
+
+    // ---------- BOOTSTRAP ON WINDOW LOAD ----------
+    window.onload = function () {
+      renderSignatureCards();
+      renderGallery('all');
+      initLottie();
+      initThreeAtelier();
+      initGSAP();
+      initDiagnostics();
+    };
+  </script>
+</body>
+</html>
